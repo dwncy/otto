@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PRD — Otto v2: From Command Center to Chief of Staff</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;0,900;1,400&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #1c2730;
+    --ink-soft: #5a6b78;
+    --accent: #2d6f93;
+    --accent-soft: #e8f0f5;
+    --paper: #fbfaf7;
+    --rule: #d8dde1;
+    --warn: #a4442c;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Noto Serif", Georgia, serif;
+    line-height: 1.65;
+    font-size: 16px;
+  }
+  .sheet { max-width: 880px; margin: 0 auto; padding: 0 32px 96px; }
+
+  /* Masthead */
+  .masthead { text-align: center; padding: 56px 0 24px; border-bottom: 4px double var(--ink); }
+  .masthead .kicker, .label {
+    font-size: 11px; letter-spacing: 0.32em; text-transform: uppercase; color: var(--ink-soft);
+  }
+  .masthead h1 { font-size: 56px; font-weight: 900; letter-spacing: 0.16em; margin: 8px 0 4px; }
+  .masthead .subtitle { font-style: italic; font-size: 20px; margin: 4px 0 16px; }
+  .meta { display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
+  .meta b { color: var(--ink); font-weight: 600; }
+
+  /* Sections */
+  section { margin-top: 56px; }
+  .rule-header { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  .rule-header::before, .rule-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .rule-header h2 { font-size: 13px; letter-spacing: 0.28em; text-transform: uppercase; color: var(--ink-soft); font-weight: 600; margin: 0; white-space: nowrap; }
+  h3 { font-size: 22px; margin: 32px 0 8px; }
+  h3 .no { color: var(--accent); margin-right: 8px; }
+  h4 { font-size: 15px; margin: 20px 0 6px; letter-spacing: 0.04em; }
+  p { margin: 10px 0; }
+  .lede { font-size: 19px; font-style: italic; color: var(--ink); }
+  .quiet { color: var(--ink-soft); font-size: 14px; }
+
+  /* Components */
+  .pillars { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 20px; }
+  .pillar { border: 1px solid var(--rule); border-top: 3px solid var(--accent); padding: 16px 18px; background: #fff; }
+  .pillar b { display: block; font-size: 15px; margin-bottom: 4px; }
+  .pillar p { font-size: 14px; color: var(--ink-soft); margin: 0; }
+
+  blockquote.otto {
+    margin: 18px 0; padding: 14px 20px; border-left: 3px solid var(--accent);
+    background: var(--accent-soft); font-style: italic;
+  }
+  blockquote.otto cite { display: block; font-style: normal; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-soft); margin-top: 6px; }
+
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14.5px; background: #fff; }
+  th { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-soft); text-align: left; font-weight: 600; }
+  th, td { border-bottom: 1px solid var(--rule); padding: 10px 12px; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  td.phase { white-space: nowrap; font-weight: 600; color: var(--accent); }
+
+  ol.stories { padding-left: 28px; }
+  ol.stories li { margin: 7px 0; }
+  ol.stories b { font-weight: 600; }
+  .story-group { font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--ink-soft); margin: 22px 0 6px; }
+
+  ul.decisions { padding-left: 22px; }
+  ul.decisions li { margin: 9px 0; }
+  ul.decisions li b { font-weight: 600; }
+
+  .tag { display: inline-block; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; border: 1px solid var(--rule); border-radius: 999px; padding: 1px 10px; color: var(--ink-soft); margin-left: 8px; vertical-align: middle; }
+  .tag.now { border-color: var(--accent); color: var(--accent); }
+  .tag.risk { border-color: var(--warn); color: var(--warn); }
+
+  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; background: #f0eee9; padding: 1px 6px; border-radius: 4px; }
+
+  /* TOC */
+  nav.toc { margin-top: 28px; columns: 2; column-gap: 40px; font-size: 14.5px; }
+  nav.toc a { color: var(--ink); text-decoration: none; display: block; padding: 3px 0; border-bottom: 1px dotted var(--rule); }
+  nav.toc a:hover { color: var(--accent); }
+  nav.toc .n { color: var(--accent); margin-right: 8px; font-variant-numeric: tabular-nums; }
+
+  .footer { margin-top: 72px; padding-top: 16px; border-top: 4px double var(--ink); text-align: center; font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--ink-soft); }
+
+  @media (max-width: 700px) {
+    .pillars { grid-template-columns: 1fr; }
+    nav.toc { columns: 1; }
+    .masthead h1 { font-size: 40px; }
+  }
+  @media print {
+    body { font-size: 12px; }
+    .sheet { max-width: none; padding: 0 8mm; }
+    section { break-inside: avoid-page; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <header class="masthead">
+    <div class="kicker">Product Requirements Document · Confidential to the Household</div>
+    <h1>OTTO&nbsp;v2</h1>
+    <p class="subtitle">From a command center that recommends, to a chief of staff that acts.</p>
+    <div class="meta">
+      <span>Status <b>Draft for review</b></span>
+      <span>Date <b>13 June 2026</b></span>
+      <span>Owner <b>Darwin (PM &amp; sole user)</b></span>
+      <span>Runtime <b>Codex SDK, local-only</b></span>
+    </div>
+  </header>
+
+  <nav class="toc">
+    <a href="#summary"><span class="n">01</span>Executive Summary</a>
+    <a href="#problem"><span class="n">02</span>Problem Statement</a>
+    <a href="#pillars"><span class="n">03</span>Design Pillars</a>
+    <a href="#features"><span class="n">04</span>The Six Capabilities</a>
+    <a href="#stories"><span class="n">05</span>User Stories</a>
+    <a href="#architecture"><span class="n">06</span>Implementation Decisions</a>
+    <a href="#phases"><span class="n">07</span>Phased Roadmap</a>
+    <a href="#testing"><span class="n">08</span>Testing Decisions</a>
+    <a href="#risks"><span class="n">09</span>Risks &amp; Mitigations</a>
+    <a href="#metrics"><span class="n">10</span>Success Metrics</a>
+    <a href="#oos"><span class="n">11</span>Out of Scope</a>
+  </nav>
+
+  <section id="summary">
+    <div class="rule-header"><h2>01 · Executive Summary</h2></div>
+    <p class="lede">Otto v1 is a polite list. Otto v2 is staff.</p>
+    <p>Today Otto parses brain dumps, recommends one next action, and runs a focus timer. Useful — but every gram of actual work still belongs to the user. v2 inverts this: the user's job shrinks to <em>capturing, approving, and doing the one thing only a human can do</em>. Otto takes everything else: he drafts the email, breaks down the scary project, plans the day around the calendar, remembers that "30 minutes" historically means 90, briefs you out loud over coffee, and is reachable from the chat box or Telegram at 11pm when a thought strikes.</p>
+    <p>The defining constraint is also the defining aesthetic: <b>the Codex runtime takes 30–45 seconds per turn, and we will not add API keys.</b> Rather than fight that latency with spinners, v2 redesigns every interaction to be asynchronous. You hand Otto things; he withdraws to the study; finished work appears on <em>the Desk</em>. A butler is not slow — a butler is <em>elsewhere, working</em>.</p>
+    <blockquote class="otto">
+      "You needn't watch me work. Leave it with me — it will be on your desk within the hour, and I shall note in the margin why I did it that way."
+      <cite>— Otto, the product personality this document optimizes for</cite>
+    </blockquote>
+  </section>
+
+  <section id="problem">
+    <div class="rule-header"><h2>02 · Problem Statement</h2></div>
+    <p>From the user's perspective (self-employed, ADHD-leaning, drowning in self-management):</p>
+    <ul class="decisions">
+      <li><b>Otto decides but doesn't do.</b> After "what should I do right now?" I still face the blank page, the unwritten email, the unbroken-down project. The activation-energy problem is moved, not solved.</li>
+      <li><b>Otto has amnesia.</b> Every day starts from zero. He doesn't know I always flake on Friday admin, that my "1 hour" tasks take three, or that I renew the same insurance every June. A chief of staff who remembers nothing is a greeter.</li>
+      <li><b>Otto is blind to my real life.</b> My day actually lives in my calendar, inbox, and chat apps. A plan that ignores a 2pm client call is fiction.</li>
+      <li><b>Otto has no concept of time.</b> He picks <em>one</em> task but cannot lay out a day, and when the day collapses (it always does), there is no "replan from here".</li>
+      <li><b>Otto only exists in one browser tab.</b> Thoughts strike on the move; capture must be wherever I am, and the morning briefing should come to me.</li>
+      <li><b>Synchronous waiting is poison.</b> A 40-second spinner on every AI feature trains me to stop using AI features.</li>
+    </ul>
+  </section>
+
+  <section id="pillars">
+    <div class="rule-header"><h2>03 · Design Pillars</h2></div>
+    <div class="pillars">
+      <div class="pillar"><b>1 · Async is the personality.</b><p>No interactive call ever blocks the UI. Work is handed off, tracked in a visible job tray ("Otto is in the study…"), and delivered to the Desk. Latency becomes diegetic, not painful.</p></div>
+      <div class="pillar"><b>2 · Otto drafts, you sign.</b><p>Otto never sends, pays, deletes, or publishes. Every outbound artifact is a draft awaiting a one-tap approval. Trust is the product; the approval ledger is its receipt.</p></div>
+      <div class="pillar"><b>3 · Show the reasoning.</b><p>Every plan, pick, and memory is inspectable and editable. The Dossier (what Otto believes about you) is a user-visible document, never a black box.</p></div>
+      <div class="pillar"><b>4 · Local-first, key-free.</b><p>One machine, one human, zero new API keys. Codex CLI auth is the only credential; integrations prefer pull-based and local mechanisms (ICS feeds, MCP servers, local TTS).</p></div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="rule-header"><h2>04 · The Six Capabilities</h2></div>
+
+    <h3><span class="no">F1</span>Delegation &amp; the Desk <span class="tag now">flagship</span></h3>
+    <p>Any task gains a <b>"Hand to Otto"</b> action. Otto executes it as a background Codex job in a sandboxed workspace folder and delivers an <em>artifact</em> to a new surface, <b>the Desk</b>: a drafted email, a research brief, a document outline, a scary-task breakdown into subtasks, a checklist. The user reviews on the Desk: <em>Approve</em> (copy out / file it), <em>Revise</em> (one-line instruction spawns a follow-up job on the same thread), or <em>Bin it</em>.</p>
+    <p class="quiet">Supported delegation types at launch: draft a message · research &amp; summarize · outline a document · decompose a project into tasks · prepare a meeting brief. Each is a prompt template + artifact schema, so adding types is content work, not engineering.</p>
+
+    <h3><span class="no">F2</span>The Day Plan <span class="tag now">flagship</span></h3>
+    <p>Each morning (scheduled job, ~6am) Otto composes a <b>time-blocked plan</b> for the day from: the lineup, deadlines, calendar events (F4), the energy curve from the Dossier (F3), and estimate-inflation corrections. The Briefing's centerpiece becomes this plan. One button matters: <b>"The day got away from me"</b> — a replan-from-now that triages the wreckage without judgment, in Otto's voice.</p>
+    <p class="quiet">Plan blocks link to Focus mode; finishing or abandoning a block feeds actuals back into the Dossier.</p>
+
+    <h3><span class="no">F3</span>The Dossier (memory)</h3>
+    <p>A structured, user-editable memory store. Two write paths: <b>implicit</b> (every completion records estimate-vs-actual, time of day, snooze count) and <b>reflective</b> — a nightly Codex job reads the week's ledger and distills durable observations ("Deep work completes 3× more often before noon"; "Invoicing is snoozed an average of 4 days"; "This task recurs monthly — shall I schedule it?"). Observations require one-tap confirmation before entering the Dossier; confirmed entries are injected as context into every plan, pick, and delegation prompt.</p>
+
+    <h3><span class="no">F4</span>The Wires (integrations)</h3>
+    <p>Key-free, pull-first, in priority order:</p>
+    <ul class="decisions">
+      <li><b>Calendar (read)</b> — subscribe to ICS feed URLs (Google/Outlook export). Polled server-side; events become immovable blocks in the Day Plan and context for next-action picks.</li>
+      <li><b>Telegram bot (two-way)</b> — capture from anywhere ("otto: chase the invoice"), receive the morning plan, approval requests, and gentle nudges. A bot token is configuration, not a cloud dependency.</li>
+      <li><b>MCP servers (extensible)</b> — the Codex runtime natively speaks MCP; Gmail-draft or Notion access become config entries (<code>mcp_servers</code>) used by delegation jobs, honoring Pillar 2 (draft, never send).</li>
+    </ul>
+
+    <h3><span class="no">F5</span>The Study (conversational Otto)</h3>
+    <p>A persistent chat panel — but framed honestly around latency as <b>correspondence, not chat</b>: you leave Otto a note; the reply arrives in tens of seconds (streamed token-by-token via the SDK so it feels alive once it starts). Otto answers with full context (tasks, plan, Dossier) and can <em>act</em> through a tool contract: create/edit/complete tasks, move plan blocks, start delegations, query the ledger. One Codex thread per day, resumed across messages, so context accumulates cheaply.</p>
+
+    <h3><span class="no">F6</span>The Morning Post (voice &amp; briefings)</h3>
+    <p>The daily plan job also writes a 60–90 second <b>briefing script</b> in Otto's voice, rendered to audio by local TTS (macOS <code>say</code> with a premium voice, or Piper) — zero keys, zero cloud. Plays from the Briefing masthead or arrives via Telegram as a voice note. Voice <em>input</em> uses the browser's Web Speech API for hands-free capture into the same brain-dump pipeline.</p>
+  </section>
+
+  <section id="stories">
+    <div class="rule-header"><h2>05 · User Stories</h2></div>
+
+    <p class="story-group">Delegation &amp; the Desk</p>
+    <ol class="stories">
+      <li>As a freelancer, I want to hand "reply to Sarah about the workshop date" to Otto, so that a ready-to-send draft appears on the Desk instead of an open loop in my head.</li>
+      <li>As a procrastinator, I want Otto to decompose "do my taxes" into 6 concrete subtasks with estimates, so that the task stops being a wall and becomes stairs.</li>
+      <li>As a user, I want to give one-line revision notes on a Desk artifact ("warmer tone, mention Q3"), so that iteration doesn't require re-explaining context.</li>
+      <li>As a cautious person, I want Otto to be technically unable to send anything outward, so that I can delegate without anxiety.</li>
+      <li>As a user, I want a visible job tray of what Otto is working on right now, so that handing work off feels reliable rather than like a void.</li>
+      <li>As a user, I want every artifact to carry Otto's margin note (what he assumed, what he'd flag), so that I can review in seconds.</li>
+      <li>As a user, I want failed jobs to land on the Desk with an honest note ("I couldn't finish — here's how far I got"), so that failure is never silent.</li>
+    </ol>
+
+    <p class="story-group">The Day Plan</p>
+    <ol class="stories" start="8">
+      <li>As an ADHD brain, I want to wake to an already-built time-blocked plan, so that the day starts with execution instead of negotiation.</li>
+      <li>As a realist, I want the plan to respect my calendar events and energy curve, so that it's a plan and not a wish.</li>
+      <li>As someone whose 2pm collapsed, I want a "replan from now" button, so that a broken morning doesn't cascade into an abandoned day.</li>
+      <li>As a user, I want each plan block to explain itself ("invoice first — due today, and you're sharpest before lunch"), so that I trust it enough to follow it.</li>
+      <li>As a user, I want my actual times fed back into tomorrow's plan, so that the plan keeps getting more honest.</li>
+    </ol>
+
+    <p class="story-group">The Dossier</p>
+    <ol class="stories" start="13">
+      <li>As a chronic under-estimator, I want Otto to apply my real inflation factor per task type, so that plans stop assuming a fictional version of me.</li>
+      <li>As a user, I want a nightly reflection that proposes observations for my confirmation, so that Otto learns without me journaling.</li>
+      <li>As a user, I want to read and edit everything in the Dossier, so that Otto's model of me never feels creepy or wrong.</li>
+      <li>As a user, I want Otto to detect recurring chores and offer to schedule them, so that annual renewals stop being annual surprises.</li>
+      <li>As a user, I want flake-pattern awareness in picks ("you've snoozed this 4 times — shall we shrink it or bin it honestly?"), so that avoidance gets surfaced kindly.</li>
+    </ol>
+
+    <p class="story-group">The Wires</p>
+    <ol class="stories" start="18">
+      <li>As a user, I want my calendar's events inside the Day Plan automatically, so that Otto plans around reality.</li>
+      <li>As someone away from my desk, I want to text a thought to Otto on Telegram, so that capture works at the supermarket.</li>
+      <li>As a user, I want the morning plan delivered to Telegram, so that the day's shape reaches me before the laptop opens.</li>
+      <li>As a power user, I want delegation jobs to reach my tools through MCP servers I configure, so that Otto's hands extend without new bespoke integrations.</li>
+    </ol>
+
+    <p class="story-group">The Study &amp; the Morning Post</p>
+    <ol class="stories" start="22">
+      <li>As a user, I want to ask "what does my week look like?" in plain language, so that querying my life doesn't require clicking through views.</li>
+      <li>As a user, I want chat commands to actually mutate state ("push everything non-urgent to Monday"), so that conversation is an interface, not a toy.</li>
+      <li>As a user, I want replies streamed as they're written, so that Otto's pace reads as composing, not hanging.</li>
+      <li>As a user, I want a spoken 60-second briefing with my coffee, so that I start the day oriented without a screen.</li>
+      <li>As a user, I want to dictate a brain dump by voice, so that capture is faster than my distraction.</li>
+    </ol>
+  </section>
+
+  <section id="architecture">
+    <div class="rule-header"><h2>06 · Implementation Decisions</h2></div>
+    <ul class="decisions">
+      <li><b>Source of truth moves server-side (SQLite).</b> localStorage cannot serve cron jobs, Telegram, or memory. The Express server owns tasks, plans, artifacts, jobs, dossier entries, and the event ledger in a single SQLite file; the web app becomes a client. One-time import migrates existing localStorage state.</li>
+      <li><b>Everything is a Job.</b> One persistent job queue entity (<code>queued → running → delivered → approved/binned/failed</code>) wraps every Codex invocation: parses, picks, plans, delegations, reflections, briefings. The UI never awaits a Codex call directly; it creates a job and subscribes. This is the deep module of v2 — get it right and every feature is a job type plus a prompt template plus a renderer.</li>
+      <li><b>Server-Sent Events for delivery.</b> One SSE channel pushes job transitions and entity changes to the client; chat streaming rides the same channel. No websockets needed for a single user.</li>
+      <li><b>Codex usage tiers.</b> Interactive tier (chat, parse): resumed thread per day, low reasoning effort, streamed. Work tier (delegations): fresh thread, <code>workspace-write</code> sandbox confined to a dedicated <code>~/OttoDesk</code> directory where artifacts are written as files. Night tier (reflection, day plan, briefing script): scheduled via node-cron at hours when 45s costs nothing, medium effort.</li>
+      <li><b>Artifacts are files.</b> Desk artifacts live as markdown/text files in the OttoDesk workspace with a SQLite index row. Inspectable with any editor, greppable, versionable — consistent with local-first.</li>
+      <li><b>Tool contract for the Study.</b> Chat turns receive a compact JSON tool schema (create_task, update_task, complete_task, move_block, start_delegation, query_ledger). The model returns intent JSON via <code>outputSchema</code>; the server executes against SQLite and confirms. Otto's prose and Otto's actions arrive as separate, auditable parts of one reply.</li>
+      <li><b>Dossier as prompt context, with budget.</b> Confirmed dossier entries serialize into a capped context block (~40 entries, recency- and relevance-weighted) prepended to planning/picking/delegation prompts. Entries carry provenance (which reflection proposed them, when confirmed).</li>
+      <li><b>Integrations stay pull/config.</b> ICS polling on a 15-minute timer; Telegram via long-polling bot (no inbound ports); MCP servers declared in Codex config and only exposed to work-tier jobs.</li>
+      <li><b>Graceful degradation persists.</b> The v1 local heuristics remain as the fallback engine for parse/pick when the proxy or Codex is unavailable; jobs queue rather than fail when the runtime is briefly unreachable.</li>
+      <li><b>Voice is local.</b> TTS through macOS <code>say</code> (premium voice) rendering to an audio file served to the client; STT through the browser's Web Speech API. Zero keys, acceptable quality, replaceable later behind the same interface.</li>
+    </ul>
+  </section>
+
+  <section id="phases">
+    <div class="rule-header"><h2>07 · Phased Roadmap</h2></div>
+    <table>
+      <tr><th>Phase</th><th>Name</th><th>Delivers</th><th>Demo that proves it</th></tr>
+      <tr>
+        <td class="phase">P1</td>
+        <td><b>The Engine Room</b> <span class="tag now">first milestone</span></td>
+        <td>SQLite store + migration · job queue + SSE · job tray UI · async rework of parse/pick (instant capture, results stream in) · scheduler skeleton</td>
+        <td>Paste a brain dump → UI responds instantly → tasks materialize in the tray 40s later → kill the server mid-job → job resumes and delivers</td>
+      </tr>
+      <tr>
+        <td class="phase">P2</td>
+        <td><b>Hands</b></td>
+        <td>Delegation job types (draft / research / outline / decompose / brief) · the Desk view · approve–revise–bin loop · OttoDesk workspace</td>
+        <td>Hand off "reply to Sarah" → drafted email on the Desk with margin notes → one-line revision → improved draft on same thread</td>
+      </tr>
+      <tr>
+        <td class="phase">P3</td>
+        <td><b>The Calendar</b></td>
+        <td>ICS feed ingestion · morning Day Plan job · plan view replacing the lineup as Briefing centerpiece · "the day got away from me" replan · actuals capture</td>
+        <td>6am job builds a plan around a real calendar; at 3pm, replan-from-now rescues a derailed day in one click</td>
+      </tr>
+      <tr>
+        <td class="phase">P4</td>
+        <td><b>The Dossier</b></td>
+        <td>Implicit stats capture · nightly reflection job · observation confirmation UI · dossier context injection · estimate-inflation correction · recurring-task detection</td>
+        <td>After a seeded week of history, the morning plan visibly corrects a bad estimate and cites the dossier entry that caused it</td>
+      </tr>
+      <tr>
+        <td class="phase">P5</td>
+        <td><b>The Wires &amp; the Study</b></td>
+        <td>Telegram bot (capture, plan delivery, nudges) · chat panel with tool contract + streaming · daily resumed thread</td>
+        <td>Text Otto from a phone at lunch; ask "what's left today?" in the Study and watch him move a block</td>
+      </tr>
+      <tr>
+        <td class="phase">P6</td>
+        <td><b>The Morning Post</b></td>
+        <td>Briefing script job · local TTS render · audio player in masthead · Telegram voice note · Web Speech dictation into capture</td>
+        <td>Coffee in hand, press play: sixty seconds of Otto narrating the day; dictate a new task back by voice</td>
+      </tr>
+    </table>
+    <p class="quiet">Sequencing rationale: P1 is the load-bearing wall — every later phase is "a job type plus a surface". P2 before P3 because delegation is the flagship differentiator and exercises the queue hardest. P4 needs weeks of accumulated actuals, so its instrumentation ships inside P1/P3 even though its intelligence lands later.</p>
+  </section>
+
+  <section id="testing">
+    <div class="rule-header"><h2>08 · Testing Decisions</h2></div>
+    <p>A good test exercises external behavior through a module's public interface and survives refactors; nothing asserts on prompt strings or internal state shapes. The deep modules below are designed to be tested in isolation with the Codex runtime faked at the SDK boundary:</p>
+    <ul class="decisions">
+      <li><b>Job queue</b> — the highest-value suite. State-machine transitions, persistence across process restart, retry/backoff, idempotent delivery, SSE emission. Faked runner; no real Codex.</li>
+      <li><b>Planner assembly</b> — given tasks, calendar events, and dossier corrections, the deterministic pre-prompt assembly (candidate selection, immovable blocks, context budget) and post-validation of returned plans (no overlaps, no scheduling over events) are pure functions; test them as such.</li>
+      <li><b>Tool contract executor</b> — every chat tool intent against a seeded SQLite; reject malformed/out-of-bounds intents; verify the audit ledger row.</li>
+      <li><b>Schema gate</b> — all Codex JSON passes through one validation/repair gate. Golden-file tests with recorded real outputs (including past malformed ones) guard the contract.</li>
+      <li><b>Dossier math</b> — estimate-inflation and recurrence detection are pure statistics; property-style unit tests.</li>
+      <li><b>Smoke E2E</b> — one scripted browser pass per phase (the "demo that proves it" column), run manually before declaring the phase done; one live-Codex integration test kept out of the default suite.</li>
+    </ul>
+    <p class="quiet">Prior art: the v1 verification flow in this repo (browser-driven capture → inbox assertion) becomes the template for phase smoke tests. No test framework exists yet; adopt Vitest in P1 alongside the queue.</p>
+  </section>
+
+  <section id="risks">
+    <div class="rule-header"><h2>09 · Risks &amp; Mitigations</h2></div>
+    <table>
+      <tr><th>Risk</th><th>Severity</th><th>Mitigation</th></tr>
+      <tr><td>Codex latency makes even async UX feel dead <span class="tag risk">product</span></td><td>High</td><td>Pillar 1 throughout; streaming wherever the SDK allows; night-tier scheduling for heavy work; job tray makes progress visible; fallback heuristics keep instant paths instant.</td></tr>
+      <tr><td>Agent writes somewhere it shouldn't <span class="tag risk">safety</span></td><td>High</td><td>Work tier confined to <code>~/OttoDesk</code> via sandbox config; outbound actions structurally absent (drafts only); approval ledger for everything that leaves the Desk.</td></tr>
+      <tr><td>Codex auth expiry / CLI updates breaking the SDK contract</td><td>Medium</td><td>Health endpoint already exists; surface engine status in the masthead; jobs queue-and-hold on auth failure with a Telegram nudge to re-login; pin CLI version, upgrade deliberately.</td></tr>
+      <tr><td>Memory grows wrong or creepy</td><td>Medium</td><td>Confirmation gate on every observation; full visibility/editability; context budget keeps any single bad entry low-impact; provenance enables "why do you think that?"</td></tr>
+      <tr><td>Scope creep across six capabilities</td><td>Medium</td><td>Phase gates with demo criteria; nothing in P_n starts until P_{n−1}'s demo passes; this PRD is the contract.</td></tr>
+      <tr><td>Single-machine fragility (laptop asleep at 6am)</td><td>Low</td><td>Scheduler runs missed jobs on wake (catch-up window); plan job is idempotent per day.</td></tr>
+    </table>
+  </section>
+
+  <section id="metrics">
+    <div class="rule-header"><h2>10 · Success Metrics</h2></div>
+    <p>Personal tool, n = 1 — measured by the ledger itself, reviewed monthly:</p>
+    <ul class="decisions">
+      <li><b>Morning latency:</b> time from first app open to first task started &lt; 5 minutes (plan already waiting).</li>
+      <li><b>Delegation throughput:</b> ≥ 5 artifacts approved from the Desk per week by end of P2 — the signal that Otto is genuinely doing work.</li>
+      <li><b>Plan adherence:</b> ≥ 60% of plan blocks started within 30 minutes of schedule by end of P3, trending up as the Dossier corrects estimates.</li>
+      <li><b>Estimate honesty:</b> median |estimate − actual| shrinking month over month (P4's whole point).</li>
+      <li><b>Capture ubiquity:</b> ≥ 30% of captures arriving from outside the web app (Telegram/voice) by end of P5–P6.</li>
+      <li><b>The streak survives.</b> If v2's machinery ever drops the daily streak below v1 baselines, complexity is losing to friction — stop and simplify.</li>
+    </ul>
+  </section>
+
+  <section id="oos">
+    <div class="rule-header"><h2>11 · Out of Scope</h2></div>
+    <ul class="decisions">
+      <li><b>Multi-user anything</b> — accounts, auth, sharing, sync across machines, billing.</li>
+      <li><b>Autonomous outbound actions</b> — Otto sending email, posting, paying, or messaging anyone but the user. Drafts only, by design, indefinitely.</li>
+      <li><b>Hosted LLM APIs</b> — runtime remains Codex-only per the scoping decision; the job-runner interface is the seam if this ever changes.</li>
+      <li><b>Native mobile app</b> — Telegram is the mobile surface.</li>
+      <li><b>OAuth-based integrations</b> (Gmail API, Google Calendar API) — pull/config mechanisms (ICS, MCP, bot token) cover the need without a credential garden.</li>
+      <li><b>Team/project management features</b> — Otto manages a life, not a backlog shared with others.</li>
+    </ul>
+    <p class="quiet">Further notes: v1's editorial identity (serif, masthead, Otto's voice) is a feature, not a phase — every new surface (Desk, Study, plan) must pass the "does this read like Otto?" bar. The names in this document (Desk, Dossier, Study, Wires, Morning Post) are the product vocabulary going forward.</p>
+  </section>
+
+  <footer class="footer">Otto v2 · PRD · prepared by the management · subject to the user's better judgment</footer>
+</div>
+</body>
+</html>
