@@ -1,0 +1,16 @@
+{
+  "jobType": "reflection",
+  "input": {
+    "observations": [
+      { "observation": "Deep work completes 3x more often before noon.", "kind": "energy" },
+      { "observation": "", "kind": "note" },
+      { "observation": "Invoicing slips about 4 days.", "kind": "guesswork" }
+    ]
+  },
+  "expected": {
+    "observations": [
+      { "observation": "Deep work completes 3x more often before noon.", "kind": "energy" },
+      { "observation": "Invoicing slips about 4 days.", "kind": "note" }
+    ]
+  }
+}

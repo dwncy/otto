@@ -1,0 +1,15 @@
+{
+  "jobType": "parse",
+  "input": {
+    "tasks": [
+      { "title": "  Renew insurance  ", "kind": "paperwork", "energy": "med", "minutes": "25", "due": "" },
+      { "title": "Buy stamps", "kind": "errand", "energy": "low", "minutes": 30.7 }
+    ]
+  },
+  "expected": {
+    "tasks": [
+      { "title": "Renew insurance", "kind": "quick", "energy": "medium", "minutes": 25, "due": null },
+      { "title": "Buy stamps", "kind": "errand", "energy": "low", "minutes": 31, "due": null }
+    ]
+  }
+}

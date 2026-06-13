@@ -1,0 +1,15 @@
+{
+  "jobType": "parse",
+  "input": {
+    "tasks": [
+      { "title": "Send invoice to Meridian Co", "kind": "admin", "energy": "medium", "minutes": 20, "due": "2026-06-13" },
+      { "title": "Reply to Sarah about the workshop", "kind": "quick", "energy": "low", "minutes": 5, "due": null }
+    ]
+  },
+  "expected": {
+    "tasks": [
+      { "title": "Send invoice to Meridian Co", "kind": "admin", "energy": "medium", "minutes": 20, "due": "2026-06-13" },
+      { "title": "Reply to Sarah about the workshop", "kind": "quick", "energy": "low", "minutes": 5, "due": null }
+    ]
+  }
+}

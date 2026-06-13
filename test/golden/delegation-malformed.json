@@ -1,0 +1,12 @@
+{
+  "jobType": "delegation",
+  "input": {
+    "body": "Hi Sarah, confirming the workshop for the 20th. Best, D.",
+    "margin_note": "Assumed a friendly tone; no date conflict found."
+  },
+  "expected": {
+    "title": "Untitled draft",
+    "body": "Hi Sarah, confirming the workshop for the 20th. Best, D.",
+    "marginNote": "Assumed a friendly tone; no date conflict found."
+  }
+}

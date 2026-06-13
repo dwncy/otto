@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Otto v2 runtime data
+/data
+/OttoDesk
+*.db
+*.db-shm
+*.db-wal
