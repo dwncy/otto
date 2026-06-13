@@ -93,7 +93,7 @@ export const api = {
 export function subscribe(onEvent: (event: string, data: unknown) => void): () => void {
   const es = new EventSource("/api/events")
   const handlers: Record<string, (e: MessageEvent) => void> = {}
-  for (const name of ["job", "delivered", "tasks", "plan", "hello"]) {
+  for (const name of ["job", "delivered", "tasks", "plan", "hello", "chat-token"]) {
     const h = (e: MessageEvent) => {
       try {
         onEvent(name, JSON.parse(e.data))

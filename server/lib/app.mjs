@@ -43,6 +43,15 @@ export function createApp({ runner, db, deskDir, dbPath } = {}) {
   queue.on("delivered", (job, result) => hub.emit("delivered", { job, result }))
   queue.on("failed", (job) => hub.emit("job", job))
 
+  // Chat replies stream token-by-token over the same SSE channel (PRD F5 /
+  // Story 24). The Study subscribes to `chat-token` and accumulates the delta
+  // against the job's day, so the reply visibly grows as Otto composes it.
+  queue.on("token", (job, delta) => {
+    if (job.type === "chat") {
+      hub.emit("chat-token", { jobId: job.id, day: job.input?.day ?? null, delta })
+    }
+  })
+
   const app = express()
   app.use(express.json({ limit: "1mb" }))
 

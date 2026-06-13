@@ -78,10 +78,66 @@ export class CodexRunner {
   }
 
   async run(prompt, opts = {}) {
-    const { outputSchema, tier = "interactive", threadId } = opts
+    const { outputSchema, tier = "interactive", threadId, onToken } = opts
     const thread = this.#thread(tier, threadId)
-    const result = await thread.run(prompt, outputSchema ? { outputSchema } : {})
-    const id = result.threadId ?? threadId ?? null
+    const turnOptions = outputSchema ? { outputSchema } : {}
+
+    // Token-by-token streaming (PRD F5 / Story 24: "replies streamed
+    // token-by-token via the SDK so it feels alive once it starts").
+    //
+    // The Codex SDK exposes streaming via `thread.runStreamed(input, opts)`,
+    // which returns `{ events: AsyncGenerator<ThreadEvent> }`. The agent's prose
+    // arrives as an `agent_message` ThreadItem whose `text` grows across
+    // `item.updated` events; we diff successive snapshots to recover the delta
+    // and forward it to `onToken`. The terminal `item.completed` (and
+    // `turn.completed`) carry the final text, which we keep verbatim for the
+    // schema-gated JSON. When `onToken` is absent we still drain the stream and
+    // assemble the same final response, so the non-streaming path is unchanged.
+    if (typeof thread.runStreamed === "function") {
+      try {
+        const { events } = await thread.runStreamed(prompt, turnOptions)
+        let finalText = ""
+        let lastEmitted = ""
+        let resolvedThreadId = null
+        for await (const ev of events) {
+          if (ev?.type === "thread.started" && ev.thread_id) {
+            resolvedThreadId = ev.thread_id
+          } else if (
+            (ev?.type === "item.updated" || ev?.type === "item.completed") &&
+            ev.item?.type === "agent_message"
+          ) {
+            const text = ev.item.text ?? ""
+            if (onToken && text.length > lastEmitted.length && text.startsWith(lastEmitted)) {
+              onToken(text.slice(lastEmitted.length))
+              lastEmitted = text
+            } else if (onToken && text !== lastEmitted) {
+              // Non-append rewrite (rare): emit the whole snapshot afresh.
+              onToken(text)
+              lastEmitted = text
+            }
+            if (ev.type === "item.completed") finalText = text
+          } else if (ev?.type === "error") {
+            throw new Error(ev.message ?? "codex stream error")
+          } else if (ev?.type === "turn.failed") {
+            throw new Error(ev.error?.message ?? "codex turn failed")
+          }
+        }
+        const id = resolvedThreadId ?? thread.id ?? threadId ?? null
+        if (id) this.#threads.set(id, thread)
+        return {
+          json: outputSchema && finalText ? JSON.parse(finalText) : null,
+          text: finalText,
+          threadId: id,
+        }
+      } catch (err) {
+        // Streaming unavailable or failed mid-stream — fall through to the
+        // plain awaited path so a degraded SDK still delivers a result.
+        if (err instanceof SyntaxError) throw err
+      }
+    }
+
+    const result = await thread.run(prompt, turnOptions)
+    const id = result.threadId ?? thread.id ?? threadId ?? null
     if (id) this.#threads.set(id, thread)
     return {
       json: outputSchema ? JSON.parse(result.finalResponse) : null,

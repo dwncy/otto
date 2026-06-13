@@ -142,10 +142,17 @@ export class JobQueue extends EventEmitter {
     try {
       if (!handler) throw new Error(`no handler for job type "${job.type}"`)
       const { prompt = "", runnerOpts = {} } = (await handler(job, { db: this.db })) ?? {}
+      // Token-by-token streaming rides the SSE channel (PRD: "chat streaming
+      // rides the same channel"). We forward each delta as a `token` event the
+      // app wires to SSE; the Study renders the reply as it accumulates.
+      const onToken = (delta) => {
+        if (delta) this.emit("token", job, delta)
+      }
       const out = await this.runner.run(prompt, {
         jobType: job.type,
         payload: job.input,
         threadId: job.threadId,
+        onToken,
         ...runnerOpts,
       })
 

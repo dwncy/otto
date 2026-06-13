@@ -5,7 +5,7 @@ import { SectionRule } from "@/components/section-rule"
 import { OttoMark } from "@/views/briefing"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { api } from "@/lib/api"
+import { api, subscribe } from "@/lib/api"
 import type { ChatMessage } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -16,6 +16,10 @@ export function StudyView() {
   const [history, setHistory] = React.useState<ChatMessage[]>([])
   const [draft, setDraft] = React.useState("")
   const [waiting, setWaiting] = React.useState(false)
+  // The reply as it accumulates token-by-token over SSE, before the final
+  // message lands in history (PRD F5 / Story 24: "streamed token-by-token … so
+  // it feels alive once it starts").
+  const [streaming, setStreaming] = React.useState("")
   const bottomRef = React.useRef<HTMLDivElement>(null)
 
   const load = React.useCallback(async () => {
@@ -23,6 +27,8 @@ export function StudyView() {
       const h = await api.chatHistory()
       setHistory(h)
       setWaiting((w) => (h.some((m) => m.role === "otto") ? false : w))
+      // Once the composed reply has landed in history, retire the live buffer.
+      setStreaming((s) => (h.some((m) => m.role === "otto") ? "" : s))
     } catch {
       /* offline */
     }
@@ -32,21 +38,35 @@ export function StudyView() {
     // Async fetch; setState happens after the await, not synchronously.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load()
-    // Poll for the streamed reply landing (SSE also triggers store refresh,
-    // but chat history is view-local, so we poll while a reply is pending).
+    // Accumulate the streamed reply from SSE as tokens arrive — the reply grows
+    // visibly. We still poll as a graceful fallback so the final, action-bearing
+    // message lands even if the stream is missed (e.g. degraded engine).
+    const unsub = subscribe((event, data) => {
+      if (event === "chat-token") {
+        const delta = (data as { delta?: string })?.delta ?? ""
+        if (delta) {
+          setWaiting(false)
+          setStreaming((s) => s + delta)
+        }
+      }
+    })
     const t = setInterval(load, 1500)
-    return () => clearInterval(t)
+    return () => {
+      unsub()
+      clearInterval(t)
+    }
   }, [load])
 
   React.useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" })
-  }, [history])
+  }, [history, streaming])
 
   async function send() {
     if (!draft.trim()) return
     const msg = draft
     setDraft("")
     setWaiting(true)
+    setStreaming("")
     setHistory((h) => [...h, { id: "tmp", role: "user", text: msg, actions: [] }])
     await api.chat(msg)
     setTimeout(load, 400)
@@ -92,7 +112,16 @@ export function StudyView() {
             </div>
           </div>
         ))}
-        {waiting && (
+        {streaming && (
+          <div className="flex gap-3">
+            <OttoMark className="size-8 text-base" />
+            <div className="max-w-[80%] rounded-lg border bg-card px-4 py-2.5 text-sm leading-relaxed italic">
+              {streaming}
+              <span className="ml-0.5 inline-block animate-pulse not-italic">▍</span>
+            </div>
+          </div>
+        )}
+        {waiting && !streaming && (
           <p className="text-sm text-muted-foreground italic">Otto is composing a reply…</p>
         )}
         <div ref={bottomRef} />
