@@ -12,7 +12,7 @@ import { resolve } from "node:path"
 import { createApp, buildPlanInput } from "./lib/app.mjs"
 import { CodexRunner, FakeRunner } from "./lib/runner.mjs"
 import { Scheduler } from "./lib/scheduler.mjs"
-import { Telegram } from "./lib/telegram.mjs"
+import { Telegram, formatPlanMessage, formatNudgeMessage } from "./lib/telegram.mjs"
 import { syncFeeds } from "./lib/ics.mjs"
 
 const PORT = process.env.PORT || 8787
@@ -68,10 +68,21 @@ async function main() {
     console.log("[otto] telegram: disabled (no TELEGRAM_BOT_TOKEN)")
   }
 
-  // Deliver morning plan + briefing to Telegram when they're produced.
+  // Deliver morning plan + briefing to Telegram when they're produced (PRD F4/F5,
+  // Story 20). Gates to a no-op when no bot token is configured.
   queue.on("delivered", (job, result) => {
     if (!telegram.enabled) return
-    if (job.type === "briefing" && result?.script) telegram.send(`Morning Post:\n\n${result.script}`)
+    if (job.type === "briefing" && result?.script) {
+      telegram.send(`Morning Post:\n\n${result.script}`)
+    }
+    if (job.type === "plan") {
+      // The runner result may carry only a stub (fallback); the real, assembled
+      // plan is materialized to the DB by the delivery hook. Read it back.
+      const date = job.input?.date
+      const row = date ? db.prepare("SELECT * FROM plans WHERE date=?").get(date) : null
+      const plan = row ? { blocks: JSON.parse(row.blocks), intro: row.intro } : result ?? {}
+      telegram.send(formatPlanMessage(plan, date))
+    }
   })
 
   // Scheduler: morning plan, nightly reflection, calendar polling, catch-up.
@@ -87,6 +98,12 @@ async function main() {
     },
     enqueueReflection: () => queue.enqueue("reflection", {}),
     syncCalendar: () => syncFeeds(db, feeds()),
+    // Gentle nudge for a looming plan block (PRD F4). Gated on Telegram being
+    // configured; Pillar 2 — only ever the user's own chat, no third parties.
+    nudge: (block) => {
+      if (!telegram.enabled) return
+      telegram.send(formatNudgeMessage(block))
+    },
   })
   scheduler.start()
 

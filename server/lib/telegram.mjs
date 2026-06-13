@@ -79,3 +79,37 @@ export class Telegram {
     this.polling = false
   }
 }
+
+/**
+ * Format a day plan's blocks into a tidy Telegram message in Otto's voice
+ * (PRD F4/F5, Story 20: "I want the morning plan delivered to Telegram").
+ * Pure and side-effect-free so it's unit-testable without a bot token.
+ */
+export function formatPlanMessage(plan = {}, date) {
+  const blocks = Array.isArray(plan.blocks) ? plan.blocks : []
+  const lines = ["The Day Plan" + (date ? ` — ${date}` : "")]
+  const intro = plan.intro?.trim()
+  if (intro) lines.push("", intro)
+  lines.push("")
+  if (blocks.length === 0) {
+    lines.push("A clear page today — nothing fixed on the books. Yours to fill.")
+  } else {
+    for (const b of blocks) {
+      const time = b.start ? `${b.start}${b.end ? `–${b.end}` : ""}` : ""
+      const label = b.title ?? b.label ?? "(block)"
+      lines.push(time ? `• ${time}  ${label}` : `• ${label}`)
+    }
+    lines.push("", "Open with the first block. I'll be in the study if you need me.")
+  }
+  return lines.join("\n")
+}
+
+/**
+ * A gentle nudge in Otto's voice for a looming or overdue plan block.
+ * Pure; the caller gates on Telegram being configured before sending.
+ */
+export function formatNudgeMessage(block = {}) {
+  const label = block.title ?? block.label ?? "the next block"
+  const time = block.start ? ` (${block.start})` : ""
+  return `A gentle nudge: "${label}"${time} is coming up. No rush — just so it doesn't slip past you.`
+}
