@@ -1,9 +1,12 @@
 import * as React from "react"
 import {
   BookOpenIcon,
+  BriefcaseIcon,
+  ChatTeardropTextIcon,
   CrosshairIcon,
   MoonIcon,
   NewspaperIcon,
+  NotebookIcon,
   PencilLineIcon,
   SparkleIcon,
 } from "@phosphor-icons/react"
@@ -19,12 +22,12 @@ import {
   CommandList,
 } from "@/components/ui/command"
 import { useTheme } from "@/components/theme-provider"
-import { deliberate, pickNextAction } from "@/lib/otto"
+import { api } from "@/lib/api"
 import { useOtto, type View } from "@/lib/store"
 
 export function CommandMenu() {
   const [open, setOpen] = React.useState(false)
-  const { state, dispatch } = useOtto()
+  const { state, setView } = useOtto()
   const { theme, setTheme } = useTheme()
 
   React.useEffect(() => {
@@ -39,15 +42,15 @@ export function CommandMenu() {
   }, [])
 
   function go(view: View) {
-    dispatch({ type: "navigate", view })
+    setView(view)
     setOpen(false)
   }
 
   async function ottoChooses() {
     setOpen(false)
-    const rec = await deliberate(pickNextAction(state.tasks, state.energy), 600)
-    if (rec) dispatch({ type: "start-focus", id: rec.task.id })
-    else toast("Nothing to aim at — capture something first.")
+    setView("focus")
+    await api.pick(state.energy)
+    toast("Otto is choosing…", { description: "His pick will arrive in the Focus room." })
   }
 
   return (
@@ -65,11 +68,23 @@ export function CommandMenu() {
               <PencilLineIcon />
               Brain dump something
             </CommandItem>
+            <CommandItem onSelect={() => go("study")}>
+              <ChatTeardropTextIcon />
+              Leave a note in the Study
+            </CommandItem>
           </CommandGroup>
           <CommandGroup heading="Sections">
             <CommandItem onSelect={() => go("briefing")}>
               <NewspaperIcon />
               The Briefing
+            </CommandItem>
+            <CommandItem onSelect={() => go("desk")}>
+              <BriefcaseIcon />
+              The Desk
+            </CommandItem>
+            <CommandItem onSelect={() => go("dossier")}>
+              <NotebookIcon />
+              The Dossier
             </CommandItem>
             <CommandItem onSelect={() => go("focus")}>
               <CrosshairIcon />

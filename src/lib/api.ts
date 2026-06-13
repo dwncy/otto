@@ -1,78 +1,108 @@
-import type { Energy, ParsedTask, Task } from "./types"
+import type {
+  Artifact,
+  ChatMessage,
+  DelegationType,
+  DossierEntry,
+  Energy,
+  Job,
+  Plan,
+  Task,
+  CalendarEvent,
+} from "./types"
 
-/* Thin client for the Express + Codex SDK proxy (server/index.mjs).      */
-/* Every call returns null on failure so callers can fall back to the     */
-/* local heuristics in otto.ts — Otto degrades gracefully when the real   */
-/* brain is offline.                                                      */
+/* The v2 client. The server (Express + SQLite) is the source of truth; this is
+ * a thin fetch wrapper. Every Codex-backed action creates a Job and the result
+ * streams back over SSE — the UI never awaits a Codex call. */
 
-const TIMEOUT_MS = 120_000
+export interface AppState {
+  tasks: Task[]
+  jobs: Job[]
+  artifacts: Artifact[]
+  plan: Plan | null
+  dossier: DossierEntry[]
+  events: CalendarEvent[]
+}
 
-async function post<T>(path: string, body: unknown): Promise<T | null> {
-  try {
-    const res = await fetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    })
-    if (!res.ok) return null
-    return (await res.json()) as T
-  } catch {
-    return null
+async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await fetch(path, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  if (!res.ok) throw new Error(`${method} ${path} -> ${res.status}`)
+  const text = await res.text()
+  return (text ? JSON.parse(text) : null) as T
+}
+
+export const api = {
+  health: () => req<{ ok: boolean; engine: string; available: boolean }>("GET", "/api/health"),
+  state: () => req<AppState>("GET", "/api/state"),
+
+  // tasks
+  createTask: (t: Partial<Task>) => req<Task>("POST", "/api/tasks", t),
+  updateTask: (id: string, patch: Partial<Task>) => req<Task>("PATCH", `/api/tasks/${id}`, patch),
+  deleteTask: (id: string) => req<{ ok: boolean }>("DELETE", `/api/tasks/${id}`),
+  snooze: (id: string) => req("POST", `/api/tasks/${id}/snooze`),
+
+  // jobs / engine
+  parse: (text: string) => req<{ job: Job }>("POST", "/api/parse", { text }),
+  pick: (energy: Energy) => req<{ job: Job }>("POST", "/api/pick", { energy }),
+  jobs: () => req<Job[]>("GET", "/api/jobs"),
+
+  // desk / delegations
+  delegate: (taskId: string, delegationType: DelegationType) =>
+    req<{ job: Job }>("POST", "/api/delegate", { taskId, delegationType }),
+  artifacts: () => req<Artifact[]>("GET", "/api/artifacts"),
+  artifact: (id: string) => req<Artifact>("GET", `/api/artifacts/${id}`),
+  approveArtifact: (id: string) => req("POST", `/api/artifacts/${id}/approve`),
+  binArtifact: (id: string) => req("POST", `/api/artifacts/${id}/bin`),
+  reviseArtifact: (id: string, instruction: string) =>
+    req<{ job: Job }>("POST", `/api/artifacts/${id}/revise`, { instruction }),
+
+  // plan
+  plan: (date?: string) => req<Plan | null>("GET", `/api/plan${date ? `?date=${date}` : ""}`),
+  buildPlan: (date?: string) => req<{ job: Job }>("POST", "/api/plan", { date }),
+  replan: (date?: string) => req<Plan>("POST", "/api/plan/replan", { date }),
+
+  // calendar
+  feeds: () => req<string[]>("GET", "/api/feeds"),
+  addFeed: (url: string) => req<{ feeds: string[]; imported: number }>("POST", "/api/feeds", { url }),
+
+  // dossier
+  dossier: () => req<DossierEntry[]>("GET", "/api/dossier"),
+  confirmObs: (id: string) => req("POST", `/api/dossier/${id}/confirm`),
+  dismissObs: (id: string) => req("POST", `/api/dossier/${id}/dismiss`),
+  editObs: (id: string, observation: string) => req("PATCH", `/api/dossier/${id}`, { observation }),
+  reflect: () => req<{ job: Job }>("POST", "/api/reflect"),
+
+  // study
+  chat: (message: string) => req<{ job: Job }>("POST", "/api/chat", { message }),
+  chatHistory: () => req<ChatMessage[]>("GET", "/api/chat"),
+  ledger: (limit = 30) => req<unknown[]>("GET", `/api/ledger?limit=${limit}`),
+
+  // morning post
+  briefing: (date?: string) => req<{ date: string; script: string | null }>("GET", `/api/briefing${date ? `?date=${date}` : ""}`),
+  buildBriefing: (date?: string) => req<{ job: Job }>("POST", "/api/briefing", { date }),
+  briefingAudioUrl: (date?: string) => `/api/briefing/audio${date ? `?date=${date}` : ""}`,
+
+  // migration
+  migrate: (tasks: Task[]) => req<{ ok: boolean; imported: number }>("POST", "/api/migrate", { tasks }),
+}
+
+/** Subscribe to the server's SSE channel. Returns an unsubscribe fn. */
+export function subscribe(onEvent: (event: string, data: unknown) => void): () => void {
+  const es = new EventSource("/api/events")
+  const handlers: Record<string, (e: MessageEvent) => void> = {}
+  for (const name of ["job", "delivered", "tasks", "plan", "hello"]) {
+    const h = (e: MessageEvent) => {
+      try {
+        onEvent(name, JSON.parse(e.data))
+      } catch {
+        onEvent(name, e.data)
+      }
+    }
+    handlers[name] = h
+    es.addEventListener(name, h)
   }
-}
-
-interface RemoteParsedTask extends Omit<ParsedTask, "due"> {
-  due: string | null
-}
-
-export async function parseRemote(text: string): Promise<ParsedTask[] | null> {
-  const out = await post<{ tasks: RemoteParsedTask[] }>("/api/parse", { text })
-  if (!out?.tasks) return null
-  return out.tasks.map((t) => ({
-    title: t.title,
-    kind: t.kind,
-    energy: t.energy,
-    minutes: Math.max(1, Math.round(t.minutes)),
-    due: t.due ?? undefined,
-  }))
-}
-
-export interface RemoteNextAction {
-  taskId: string | null
-  pitch: string
-  reasons: string[]
-}
-
-export async function nextActionRemote(
-  tasks: Task[],
-  energy: Energy
-): Promise<RemoteNextAction | null> {
-  const candidates = tasks
-    .filter((t) => t.status === "today" || t.status === "inbox")
-    .map(({ id, title, kind, energy: e, minutes, due, status }) => ({
-      id,
-      title,
-      kind,
-      energy: e,
-      minutes,
-      due: due ?? null,
-      status,
-    }))
-  return post<RemoteNextAction>("/api/next-action", {
-    tasks: candidates,
-    energy,
-  })
-}
-
-export async function shrinkRemote(task: Task): Promise<string | null> {
-  const out = await post<{ tip: string }>("/api/shrink", {
-    task: {
-      title: task.title,
-      kind: task.kind,
-      minutes: task.minutes,
-      due: task.due ?? null,
-    },
-  })
-  return out?.tip ?? null
+  return () => es.close()
 }

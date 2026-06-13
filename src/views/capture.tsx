@@ -2,6 +2,8 @@ import * as React from "react"
 import {
   ArrowBendUpRightIcon,
   CalendarCheckIcon,
+  HandPalmIcon,
+  MicrophoneIcon,
   SparkleIcon,
   TrashIcon,
 } from "@phosphor-icons/react"
@@ -9,17 +11,14 @@ import { AnimatePresence, motion } from "motion/react"
 import { toast } from "sonner"
 
 import { SectionRule } from "@/components/section-rule"
-import {
-  DueLabel,
-  EnergyDots,
-  KindBadge,
-  MinutesLabel,
-} from "@/components/task-bits"
+import { DelegateMenu } from "@/components/delegate-menu"
+import { DueLabel, EnergyDots, KindBadge, MinutesLabel } from "@/components/task-bits"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import { parseRemote } from "@/lib/api"
-import { deliberate, parseBrainDump, TRIAGE_LINES } from "@/lib/otto"
+import { api } from "@/lib/api"
+import { TRIAGE_LINES } from "@/lib/otto"
 import { useOtto } from "@/lib/store"
+import { useDictation } from "@/lib/dictation"
 
 const PLACEHOLDER = `Empty your head. One thought per line — messy is fine.
 
@@ -30,10 +29,11 @@ someday: learn woodworking
 invoice acme corp by friday`
 
 export function CaptureView() {
-  const { state, dispatch } = useOtto()
+  const { state, refresh } = useOtto()
   const [text, setText] = React.useState("")
-  const [parsing, setParsing] = React.useState(false)
+  const [busy, setBusy] = React.useState(false)
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
+  const dictation = useDictation((t) => setText((prev) => (prev ? prev + " " : "") + t))
 
   const inbox = state.tasks.filter((t) => t.status === "inbox")
 
@@ -43,18 +43,13 @@ export function CaptureView() {
 
   async function handDump() {
     if (!text.trim()) return
-    setParsing(true)
-
-    // Real brain first (Codex via the Express proxy); local heuristics as backup.
-    let parsed = await parseRemote(text)
-    const engine = parsed ? "Codex" : "local heuristics"
-    if (!parsed) parsed = await deliberate(parseBrainDump(text), 900)
-
-    dispatch({ type: "add-tasks", tasks: parsed, status: "inbox" })
-    setParsing(false)
+    setBusy(true)
+    // Async by design: instant hand-off, results stream into the tray.
+    await api.parse(text)
+    setBusy(false)
     setText("")
     toast(TRIAGE_LINES[Math.floor(Math.random() * TRIAGE_LINES.length)], {
-      description: `${parsed.length} ${parsed.length === 1 ? "item" : "items"} structured by ${engine}, waiting below.`,
+      description: "Off to the study — your tasks will appear in the tray shortly.",
     })
   }
 
@@ -63,8 +58,7 @@ export function CaptureView() {
       <section>
         <SectionRule label="Brain dump" />
         <p className="pt-4 pb-3 text-sm text-muted-foreground italic">
-          Don't organize. Don't prioritize. Just get it out of your head —
-          deciphering it is my job.
+          Don't organize. Don't prioritize. Just get it out of your head — deciphering it is my job.
         </p>
         <Textarea
           ref={textareaRef}
@@ -78,24 +72,31 @@ export function CaptureView() {
         />
         <div className="flex items-center justify-between pt-3">
           <span className="text-xs text-muted-foreground">⌘↵ to submit</span>
-          <Button size="lg" onClick={handDump} disabled={parsing || !text.trim()}>
-            <SparkleIcon
-              weight="duotone"
-              className={parsing ? "animate-spin [animation-duration:2.5s]" : ""}
-            />
-            {parsing ? "Otto is reading…" : "Hand it to Otto"}
-          </Button>
+          <div className="flex gap-2">
+            {dictation.supported && (
+              <Button
+                variant={dictation.listening ? "default" : "outline"}
+                size="lg"
+                onClick={dictation.toggle}
+                title="Dictate (Web Speech API)"
+              >
+                <MicrophoneIcon weight={dictation.listening ? "fill" : "duotone"} />
+                {dictation.listening ? "Listening…" : "Dictate"}
+              </Button>
+            )}
+            <Button size="lg" onClick={handDump} disabled={busy || !text.trim()}>
+              <SparkleIcon weight="duotone" className={busy ? "animate-spin [animation-duration:2.5s]" : ""} />
+              Hand it to Otto
+            </Button>
+          </div>
         </div>
       </section>
 
       <section>
-        <SectionRule
-          label={`The inbox — ${inbox.length} awaiting verdict`}
-        />
+        <SectionRule label={`The inbox — ${inbox.length} awaiting verdict`} />
         {inbox.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground italic">
-            Inbox zero. A rare and beautiful sight — I've made a note of the
-            date.
+            Inbox zero. A rare and beautiful sight — I've made a note of the date.
           </p>
         ) : (
           <ul className="pt-2">
@@ -119,39 +120,21 @@ export function CaptureView() {
                     </div>
                   </div>
                   <div className="flex shrink-0 gap-1.5">
-                    <Button
-                      size="sm"
-                      onClick={() =>
-                        dispatch({
-                          type: "set-status",
-                          id: task.id,
-                          status: "today",
-                        })
-                      }
-                    >
+                    <Button size="sm" onClick={async () => { await api.updateTask(task.id, { status: "today" }); refresh() }}>
                       <CalendarCheckIcon />
                       Today
                     </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        dispatch({
-                          type: "set-status",
-                          id: task.id,
-                          status: "later",
-                        })
-                      }
-                    >
+                    <Button size="sm" variant="outline" onClick={async () => { await api.updateTask(task.id, { status: "later" }); refresh() }}>
                       <ArrowBendUpRightIcon />
                       Later
                     </Button>
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      title="Discard"
-                      onClick={() => dispatch({ type: "delete", id: task.id })}
-                    >
+                    <DelegateMenu taskId={task.id}>
+                      <Button size="sm" variant="outline" title="Hand to Otto">
+                        <HandPalmIcon />
+                        Hand to Otto
+                      </Button>
+                    </DelegateMenu>
+                    <Button size="icon-sm" variant="ghost" title="Discard" onClick={async () => { await api.deleteTask(task.id); refresh() }}>
                       <TrashIcon />
                     </Button>
                   </div>
@@ -168,7 +151,7 @@ export function CaptureView() {
 }
 
 function LaterShelf() {
-  const { state, dispatch } = useOtto()
+  const { state, refresh } = useOtto()
   const later = state.tasks.filter((t) => t.status === "later")
   if (later.length === 0) return null
 
@@ -187,9 +170,7 @@ function LaterShelf() {
               size="sm"
               variant="ghost"
               className="opacity-0 transition-opacity group-hover:opacity-100"
-              onClick={() =>
-                dispatch({ type: "set-status", id: task.id, status: "today" })
-              }
+              onClick={async () => { await api.updateTask(task.id, { status: "today" }); refresh() }}
             >
               Pull into today
             </Button>
